@@ -3,7 +3,7 @@ from bs4 import BeautifulSoup
 import requests
 import json
 import re
-import src.log as log
+import log as log
 
 ORIGIN="channel"
 
