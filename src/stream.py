@@ -1,39 +1,25 @@
 import subprocess
 import atexit
-import sys
-import os
-import time
-import socket
-from channel import Channel
-from dotenv import load_dotenv
-load_dotenv()
+import src.log as log
 
-def port_in_use(port: int, host: str = 'localhost') -> bool:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.settimeout(1.0)
-        return sock.connect_ex((host, port)) == 0
+ORIGIN = "stream"
 
-def force_kill_process(port: int) -> None:
-    out = subprocess.run(["ss", "-tulnp", "|", "grep", port])
-    pid = None # TODO
-    subprocess.run(["kill", pid])
-
-def update_html(livestream_id: str, title: str) -> None:
+def update_html(title: str, livestream_id: str) -> None:
     html = f"""
     <html>
         <style>
-            html, body {
+            html, body {{
                 display: flex; 
                 justify-content: center;
                 background-color: #000000;
-            }
+            }}
 
-            .responsive-iframe {
+            .responsive-iframe {{
                 width: auto;
                 height: 100%;
                 aspect-ratio: 16 / 9; 
                 border: none;
-            }
+            }}
         </style>
 
         <iframe 
@@ -52,50 +38,25 @@ def update_html(livestream_id: str, title: str) -> None:
     with open("index.html", "w") as file:
         file.write(html)
 
-def run_http_server(port: int) -> subprocess.Popen:
+    log.write(
+        origin=f"{ORIGIN}.update_html",
+        catergory=log.UPDATE, 
+        message=f"Updated html with livestream id: {livestream_id}.", 
+        status=log.COMPLETE
+    )
+
+def http_server(port: int) -> subprocess.Popen:
+    log.write(
+        origin=f"{ORIGIN}.http_server",
+        catergory=log.UPDATE, 
+        message=f"Serving http server over port: {port}.", 
+        status=log.RUNNING
+    )
+
     process = subprocess.Popen(["python", "-m", "http.server", port]) 
-    try: 
-        atexit.register(process)
-    except:
-        # Process may have already been exited.
-        pass
+    atexit.register(process)
     return process
 
-def run(channel_handle: str, title: str, port: int) -> None:
-    channel = Channel(handle=channel_handle)
-    
-    if port_in_use(port=port):
-        pass
-
-    # kill port
-    # run stream
-
-    livestreams = channel.get_current_streams(as_ids=True)
-    
-    if not livestreams:
-        print(f"No livestreams found for {channel_handle}.")
-        return None
-    
-    livestream_id = livestreams[0]
-    print(f"{len(livestreams)} livestreams found. Playing {livestream_id}.")
+def run(livestream_id: str, title="Livestream", port=3000) -> subprocess.Popen:
     update_html(livestream_id=livestream_id, title=title)
-
-    process = run_http_server(port=port) 
-    print(process)
-    
-    while True:
-        time.sleep(300)      
-
-        livestreams = channel.get_current_streams(as_ids=True)
-        if not livestreams:
-            try:
-                process.terminate()
-            except Exception as e:
-                force_kill_process(port=port)
-
-if __name__ == "__main__":
-    run(
-        channel_handle="@BWF", 
-        title="Livestream", 
-        port=3000
-    )
+    return http_server(port=port)
