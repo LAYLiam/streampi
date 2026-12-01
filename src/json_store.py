@@ -5,7 +5,7 @@ FILENAME = Path("details.json")
 
 def load_data() -> list[dict]:
     if not FILENAME.exists():
-        return []
+        return {}
     with open(FILENAME, "r", encoding="utf-8") as file:
         return json.load(file)
 

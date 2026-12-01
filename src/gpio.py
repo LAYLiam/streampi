@@ -2,7 +2,7 @@ from gpiozero import Button, LED
 import time
 import evdev
 
-import hdmi_cec
+import #hdmi_cec
 import json_store
 
 """
@@ -54,6 +54,7 @@ class Gpio:
             if event.type == evdev.ecodes.EV_MSC and event.code == evdev.ecodes.MSC_SCAN:
                 value = str(hex(event.value))
 
+                time.sleep(0.01)
                 if time.time() - self.when_last_ir_instruction_received >= IR_BUFFER_BETWEEN_ACCEPTED_INSTRUCTIONS:
                     print(value)
 
