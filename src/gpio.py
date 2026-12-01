@@ -2,7 +2,7 @@ from gpiozero import Button, LED
 import time
 import evdev
 
-import #hdmi_cec
+#import hdmi_cec
 import json_store
 
 """
