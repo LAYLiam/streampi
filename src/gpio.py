@@ -20,10 +20,10 @@ import json_store
 """
 
 INPUT_DEVICE_PATH = "/dev/input/event2"
-IR_BUFFER_BETWEEN_ACCEPTED_INSTRUCTIONS = 0.25
-IR_BUFFER_OVERWRITE_CMD_TIME = 5
+IR_BUFFER_BETWEEN_ACCEPTED_INSTRUCTIONS = 0.15
+IR_BUFFER_OVERWRITE_CMD_TIME = 10
 
-MIN_HOLD_RESET_S = 7
+MIN_HOLD_RESET_S = 3
 MAX_HOLD_RESET_S = 15
 
 class Gpio:
@@ -52,8 +52,9 @@ class Gpio:
 
         for event in self.ir.read_loop():
             if event.type == evdev.ecodes.EV_MSC and event.code == evdev.ecodes.MSC_SCAN:
+                value = str(hex(event.value))
+
                 if time.time() - self.when_last_ir_instruction_received >= IR_BUFFER_BETWEEN_ACCEPTED_INSTRUCTIONS:
-                    value = str(hex(event.value))
                     print(value)
 
                     if value == self.tv_cmd:
@@ -64,6 +65,7 @@ class Gpio:
                         self.blink(1, self.hdmi_1_led)
                         self.to_hdmi_1()
 
+                self.last_ir_instruction_received = value
                 self.when_last_ir_instruction_received = time.time()
 
     def blink(self, n_blinks: int, led: LED, wait: float = 0.1):
@@ -94,6 +96,7 @@ class Gpio:
 
                     if self.when_last_ir_instruction_received >= start_time:
                         self.tv_cmd = self.last_ir_instruction_received
+                        json_store.update_field(field="TV_CMD", value=self.tv_cmd)
                         break
                 
                 self.blink(3, self.tv_led)
@@ -112,10 +115,11 @@ class Gpio:
 
                 start_time = time.time()
                 while time.time() - start_time < IR_BUFFER_OVERWRITE_CMD_TIME:
-                    self.blink(1, self.tv_led)
+                    self.blink(1, self.hdmi_1_led)
 
                     if self.when_last_ir_instruction_received >= start_time:
                         self.hdmi_1_cmd = self.last_ir_instruction_received
+                        json_store.update_field(field="HDMI_1_CMD", value=self.hdmi_1_cmd)
                         break
 
                 self.blink(3, self.hdmi_1_led)

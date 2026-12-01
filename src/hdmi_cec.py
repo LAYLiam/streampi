@@ -1,11 +1,13 @@
-import cec
+import subprocess
 import os
 import src.log as log
 
-cec.init()
-
 ORIGIN = "hdmi-cec"
 HDMI_PORT = os.getenv("HDMI_PORT", b'\x10\x00')
+
+def cec_transmit(command):
+    cmd = f"echo '{command}' | cec-client -s -d 1"
+    subprocess.run(cmd, shell=True, check=True)
 
 def to_tv():
     log.write(
@@ -19,7 +21,7 @@ def to_tv():
         destination = cec.CECDEVICE_TV  
         opcode = 0x0D  
         parameters = b''
-        cec.transmit(destination, opcode, parameters)
+        cec_transmit(destination, opcode, parameters)
 
         log.write(
             origin=f"{ORIGIN}.to_tv",
