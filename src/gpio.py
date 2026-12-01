@@ -2,6 +2,9 @@ from gpiozero import Button, LED
 import time
 import evdev
 
+import hdmi_cec
+import json_store
+
 """
     To use evdev:
     1. turn on serial input in sudo raspi-config
@@ -18,12 +21,10 @@ import evdev
 
 INPUT_DEVICE_PATH = "/dev/input/event2"
 IR_BUFFER_BETWEEN_ACCEPTED_INSTRUCTIONS = 0.25
+IR_BUFFER_OVERWRITE_CMD_TIME = 5
 
-MIN_HOLD_RESET_S = 10
+MIN_HOLD_RESET_S = 7
 MAX_HOLD_RESET_S = 15
-
-TV_CMD = '0x59'
-HDMI1_CMD = '0x45'
 
 class Gpio:
     def __init__(self):
@@ -39,6 +40,9 @@ class Gpio:
         self.when_last_ir_instruction_received = time.time()
         self.last_ir_instruction_received = ''
 
+        self.tv_cmd = json_store.get_field(field="TV_CMD", default=None)
+        self.hdmi_1_cmd = json_store.get_field(field="HDMI_1_CMD", default=None)
+
     def run(self):
         self.tv_button.when_pressed = self.tv_button_down
         self.tv_button.when_released = self.tv_button_up
@@ -50,12 +54,13 @@ class Gpio:
             if event.type == evdev.ecodes.EV_MSC and event.code == evdev.ecodes.MSC_SCAN:
                 if time.time() - self.when_last_ir_instruction_received >= IR_BUFFER_BETWEEN_ACCEPTED_INSTRUCTIONS:
                     value = str(hex(event.value))
+                    print(value)
 
-                    if value == TV_CMD:
+                    if value == self.tv_cmd:
                         self.blink(1, self.tv_led)
                         self.to_tv()
 
-                    elif value == HDMI1_CMD:
+                    elif value == self.hdmi_1_cmd:
                         self.blink(1, self.hdmi_1_led)
                         self.to_hdmi_1()
 
@@ -79,24 +84,56 @@ class Gpio:
     def tv_button_up(self):
         if self.when_tv_button_clicked:
             t_since_clicked = time.time() - self.when_tv_button_clicked
-            if (t_since_clicked >= 10) and (t_since_clicked < 15):
+            if (t_since_clicked >= MIN_HOLD_RESET_S) and (t_since_clicked < MAX_HOLD_RESET_S):
                 # start recording new action
                 self.blink(3, self.tv_led)
+
+                start_time = time.time()
+                while time.time() - start_time < IR_BUFFER_OVERWRITE_CMD_TIME:
+                    self.blink(1, self.tv_led, wait=0.25)
+
+                    if self.when_last_ir_instruction_received >= start_time:
+                        self.tv_cmd = self.last_ir_instruction_received
+                        break
+                
+                self.blink(3, self.tv_led)
+
+            elif (t_since_clicked < 0.1):
+                self.to_tv()
+                
             self.when_tv_button_clicked = None
 
     def hdmi_1_button_up(self):
         if self.when_hdmi_1_button_clicked:
             t_since_clicked = time.time() - self.when_hdmi_1_button_clicked
-            if (t_since_clicked >= 3) and (t_since_clicked < 15):
+            if (t_since_clicked >= MIN_HOLD_RESET_S) and (t_since_clicked < MAX_HOLD_RESET_S):
                 # start recording new action
-                self.blink(3, self.hdmi_1_led)               
+                self.blink(3, self.hdmi_1_led)             
+
+                start_time = time.time()
+                while time.time() - start_time < IR_BUFFER_OVERWRITE_CMD_TIME:
+                    self.blink(1, self.tv_led)
+
+                    if self.when_last_ir_instruction_received >= start_time:
+                        self.hdmi_1_cmd = self.last_ir_instruction_received
+                        break
+
+                self.blink(3, self.hdmi_1_led)
+
+            elif (t_since_clicked < 0.1):
+                self.to_hdmi_1()
+            
             self.when_hdmi_1_button_clicked = None     
 
     def to_tv(self):
+        #hdmicec.to_tv()
+        print("to tv")
         pass
 
     def to_hdmi_1(self):
-        pass     
+        #hdmicec.to_hdmi_1()
+        print("to hdmi 1")
+        pass
 
 if __name__ == "__main__":
     gpio = Gpio()
