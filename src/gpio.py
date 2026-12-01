@@ -48,6 +48,9 @@ class Gpio:
         thread_1 = threading.Thread(target=self.button_loop, daemon=True)
         thread_2 = threading.Thread(target=self.ir_loop, daemon=True)
 
+        thread_1.start()
+        thread_2.start()
+        
         while True:
             pass
 
