@@ -52,7 +52,7 @@ async def livestream_id():
 
     log.write(
         f"{ORIGIN}.livestream_id", log.VISIT, 
-        f"HTMX swap in iframe for {handle} with id {livestream_ids[0]}.", log.COMPLETE
+        f"HTMX swap in iframe for {handle} with ids: {livestream_ids}.", log.COMPLETE
     )
 
     if livestream_ids:

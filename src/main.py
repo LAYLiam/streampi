@@ -22,7 +22,7 @@ import log
     10. update the field INPUT_DEVICE_PATH
 
     FastAPI also needs to be apt installed    
-    sudo apt install -y python3-fastapi uvicorn
+    sudo apt install -y python3-fastapi uvicornu
 """
 
 INPUT_DEVICE_PATH = "/dev/input/event2"

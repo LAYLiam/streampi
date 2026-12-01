@@ -24,7 +24,7 @@ def write(catergory: str, origin: str, message: str, status: str) -> None:
         message (str): useful description of what happened.
         status (str): status of the log.
     """
-    filename = f"src/logs/{datetime.datetime.now().strftime("%Y-%m-%d")}.csv"
+    filename = f"logs/{datetime.datetime.now().strftime("%Y-%m-%d")}.csv"
     timestamp = datetime.datetime.now().strftime("%H:%M:%S")
 
     with open(filename, mode="a", newline="", encoding="utf-8") as file:
