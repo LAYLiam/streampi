@@ -19,11 +19,12 @@ def get_current_streams(handle: str, as_ids=False) -> list[str]:
     """
     try:
         log.write(
-            origin=f"{ORIGIN}.get_current_streams",
-            catergory=log.ACTION, 
-            message=f"Searching livestreams for {handle}...", 
-            status=log.IN_PROGRESS
+            f"{ORIGIN}.get_current_streams", log.ACTION, 
+            f"Searching livestreams for {handle}...", log.IN_PROGRESS
         )
+
+        # add the @ if it doesn't already exist
+        handle = f"@{handle}" if handle[0] != '@' else handle
 
         streams_endpoint = f"https://www.youtube.com/{handle}/streams"
         response = requests.get(streams_endpoint)
@@ -59,19 +60,15 @@ def get_current_streams(handle: str, as_ids=False) -> list[str]:
                 f"https://www.youtube.com/watch?v={data}"
             )
 
-        log.write(
-            origin=f"{ORIGIN}.get_current_streams",
-            catergory=log.ACTION, 
-            message=f"Search at {handle} yeilded: {repr(livestream_details)}", 
-            status=log.COMPLETE
+        log.write( 
+            f"{ORIGIN}.get_current_streams", log.ACTION,
+            f"Search at {handle} yeilded: {repr(livestream_details)}", log.COMPLETE
         )
 
         return livestream_details
     
     except Exception as e:
         log.write(
-            origin=f"{ORIGIN}.get_current_streams",
-            catergory=log.ACTION, 
-            message=f"Search at {handle} error: {e}", 
-            status=log.FAILED
+            f"{ORIGIN}.get_current_streams", log.ACTION, 
+            f"Search at {handle} error: {e}", log.FAILED
         )

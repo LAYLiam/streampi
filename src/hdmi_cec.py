@@ -1,70 +1,59 @@
 import subprocess
-import os
 import src.log as log
 
 ORIGIN = "hdmi-cec"
-HDMI_PORT = os.getenv("HDMI_PORT", b'\x10\x00')
 
-def cec_transmit(command):
-    cmd = f"echo '{command}' | cec-client -s -d 1"
-    subprocess.run(cmd, shell=True, check=True)
+def cec_transmit(command: str):
+    """Sends a command over HDMI cec using cec-client by subprocess. 
+
+    Args:
+        command (str): A cec-client command.
+    """
+    subprocess.run(
+        ["cec-client", "-s", "-d", "1"],
+        intput=f"{command}\n",
+        text=True,
+        check=True
+    )
 
 def to_tv():
+    """Changes tv source to tv using cec-client code: tx 4F:82:00:00.
+    """
     log.write(
-        origin=f"{ORIGIN}.to_tv",
-        catergory=log.ACTION, 
-        message=f"Switching source to tv...", 
-        status=log.IN_PROGRESS
+        f"{ORIGIN}.to_tv", log.ACTION, 
+        "Switching source to tv...", log.IN_PROGRESS
     )
 
     try:
-        destination = cec.CECDEVICE_TV  
-        opcode = 0x0D  
-        parameters = b''
-        cec_transmit(destination, opcode, parameters)
-
+        cec_transmit("tx 4F:82:00:00")
         log.write(
-            origin=f"{ORIGIN}.to_tv",
-            catergory=log.ACTION, 
-            message=f"Switch source to tv complete", 
-            status=log.COMPLETE
+            f"{ORIGIN}.to_tv", log.ACTION, 
+            f"Switch source to tv complete", log.COMPLETE
         )
 
     except Exception as e:
         log.write(
-            origin=f"{ORIGIN}.to_tv",
-            catergory=log.ACTION, 
-            message=f"Switch source to tv error: {e}", 
-            status=log.FAILED
+            f"{ORIGIN}.to_tv", log.ACTION, 
+            f"Switch source to tv error: {e}", log.FAILED
         )
 
-def to_hdmi_1():
+def to_device():
+    """Changes tv source to the HDMI of the device using code: as.
+    """
     log.write(
-        origin=f"{ORIGIN}.to_hdmi_1",
-        catergory=log.ACTION, 
-        message=f"Switching source to HDMI 1...", 
-        status=log.IN_PROGRESS
+        f"{ORIGIN}.to_device", log.ACTION, 
+        f"Switching source to HDMI of this device...", log.IN_PROGRESS
     )
 
     try:
-        destination = cec.CECDEVICE_BROADCAST
-        opcode = 0x80 
-        current_address = b'\x00\x00'
-        hdmi_1_address  = b'\x10\x00' # 1.0.0.0
-        parameters = current_address + hdmi_1_address
-        cec.transmit(destination, opcode, parameters)
-
+        cec_transmit("as")
         log.write(
-            origin=f"{ORIGIN}.to_hdmi_1",
-            catergory=log.ACTION, 
-            message=f"Switch source to HDMI 1 complete", 
-            status=log.COMPLETE
+            f"{ORIGIN}.to_device", log.ACTION, 
+            f"Switch source to HDMI of this device complete", log.COMPLETE
         )
 
     except Exception as e:
         log.write(
-            origin=f"{ORIGIN}.to_hdmi_1",
-            catergory=log.ACTION, 
-            message=f"Switch source to HDMI 1 error: {e}", 
-            status=log.FAILED
+            f"{ORIGIN}.to_device", log.ACTION, 
+            f"Switch source to HDMI of this device error: {e}", log.FAILED
         )

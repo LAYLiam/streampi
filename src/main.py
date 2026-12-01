@@ -1,10 +1,10 @@
 from gpiozero import Button, LED
 import time
 import evdev
-import threading
 
-#import hdmi_cec
+import hdmi_cec
 import json_store
+import log
 
 """
     To use evdev:
@@ -45,28 +45,16 @@ class Gpio:
         self.hdmi_1_cmd = json_store.get_field(field="HDMI_1_CMD", default=None)
 
     def run(self):
-        thread_1 = threading.Thread(target=self.button_loop, daemon=True)
-        thread_2 = threading.Thread(target=self.ir_loop, daemon=True)
-
-        thread_1.start()
-        thread_2.start()
-        
-        while True:
-            pass
-
-    def button_loop(self):
         self.tv_button.when_pressed = self.tv_button_down
         self.tv_button.when_released = self.tv_button_up
 
         self.hdmi_1_button.when_pressed = self.hdmi_1_button_down
         self.hdmi_1_button.when_released = self.hdmi_1_button_up
 
-    def ir_loop(self):
         for event in self.ir.read_loop():
             if event.type == evdev.ecodes.EV_MSC and event.code == evdev.ecodes.MSC_SCAN:
                 value = str(hex(event.value))
 
-                time.sleep(0.01)
                 if time.time() - self.when_last_ir_instruction_received >= IR_BUFFER_BETWEEN_ACCEPTED_INSTRUCTIONS:
                     print(value)
 
@@ -116,7 +104,7 @@ class Gpio:
 
             elif (t_since_clicked < 0.1):
                 self.to_tv()
-                
+
             self.when_tv_button_clicked = None
 
     def hdmi_1_button_up(self):
@@ -139,17 +127,15 @@ class Gpio:
 
             elif (t_since_clicked < 0.1):
                 self.to_hdmi_1()
-            
+
             self.when_hdmi_1_button_clicked = None     
 
     def to_tv(self):
         #hdmicec.to_tv()
-        print("to tv")
         pass
 
     def to_hdmi_1(self):
         #hdmicec.to_hdmi_1()
-        print("to hdmi 1")
         pass
 
 if __name__ == "__main__":

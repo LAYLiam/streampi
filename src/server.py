@@ -1,14 +1,23 @@
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 
-from channel import Channel
+import channel
+import json_store
+import log
 
 TITLE = "Livestream"
+ORIGIN = "server"
 
 app = FastAPI()
 
 @app.get("/", response_class=HTMLResponse)
 async def home():
+    """Return base html, black background with htmx polling to /livestream_id every 5 seconds for a livestream.
+    """
+    log.write(
+        f"{ORIGIN}.home", log.VISIT, 
+        f"Home html loaded.", log.COMPLETE
+    )
     return f"""
     <html>
         <style>
@@ -36,8 +45,15 @@ async def home():
 
 @app.get("/livestream_id", response_class=HTMLResponse)
 async def livestream_id():
-    channel = Channel("@pgl")
-    livestream_ids = channel.get_current_streams(as_ids=True)
+    """Htmx swap in an iframe with autoplay for livestream if livestream exists.
+    """
+    handle = json_store.get_field(field="YT_CHANNEL_HANDLE", default="@hertfordst")
+    livestream_ids = channel.get_current_streams(handle=handle, as_ids=True)
+
+    log.write(
+        f"{ORIGIN}.livestream_id", log.VISIT, 
+        f"HTMX swap in iframe for {handle} with id {livestream_ids[0]}.", log.COMPLETE
+    )
 
     if livestream_ids:
         return f"""
