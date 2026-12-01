@@ -1,6 +1,8 @@
 from gpiozero import Button, LED
 import time
 import evdev
+import subprocess
+import sys
 
 import hdmi_cec
 import json_store
@@ -18,6 +20,9 @@ import log
     8. sudo ir-keytable
     9. look for 'Name: gpio_ir_recv' (or equiv) and the 'Input device: /dev/input/eventx' section
     10. update the field INPUT_DEVICE_PATH
+
+    FastAPI also needs to be apt installed    
+    sudo apt install -y python3-fastapi uvicorn
 """
 
 INPUT_DEVICE_PATH = "/dev/input/event2"
@@ -27,7 +32,7 @@ IR_BUFFER_OVERWRITE_CMD_TIME = 10
 MIN_HOLD_RESET_S = 3
 MAX_HOLD_RESET_S = 15
 
-class Gpio:
+class Loop:
     def __init__(self):
         self.tv_button = Button(17, bounce_time=0.01)
         self.tv_led = LED(27)
@@ -139,5 +144,5 @@ class Gpio:
         pass
 
 if __name__ == "__main__":
-    gpio = Gpio()
-    gpio.run()
+    loop = Loop()
+    loop.run()
