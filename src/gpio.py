@@ -1,6 +1,7 @@
 from gpiozero import Button, LED
 import time
 import evdev
+import threading
 
 #import hdmi_cec
 import json_store
@@ -44,12 +45,20 @@ class Gpio:
         self.hdmi_1_cmd = json_store.get_field(field="HDMI_1_CMD", default=None)
 
     def run(self):
+        thread_1 = threading.Thread(target=self.button_loop, daemon=True)
+        thread_2 = threading.Thread(target=self.ir_loop, daemon=True)
+
+        while True:
+            pass
+
+    def button_loop(self):
         self.tv_button.when_pressed = self.tv_button_down
         self.tv_button.when_released = self.tv_button_up
 
         self.hdmi_1_button.when_pressed = self.hdmi_1_button_down
         self.hdmi_1_button.when_released = self.hdmi_1_button_up
 
+    def ir_loop(self):
         for event in self.ir.read_loop():
             if event.type == evdev.ecodes.EV_MSC and event.code == evdev.ecodes.MSC_SCAN:
                 value = str(hex(event.value))
