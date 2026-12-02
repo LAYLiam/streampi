@@ -24,7 +24,10 @@ import log
 
     FastAPI also needs to be apt installed    
     sudo apt install -y python3-fastapi uvicornu
+    sudo apt install chromium-browser -y
 """
+
+ORIGIN = "main"
 
 INPUT_DEVICE_PATH = "/dev/input/event2"
 IR_BUFFER_BETWEEN_ACCEPTED_INSTRUCTIONS = 0.15
@@ -33,14 +36,19 @@ IR_BUFFER_OVERWRITE_CMD_TIME = 10
 MIN_HOLD_RESET_S = 3
 MAX_HOLD_RESET_S = 15
 
+TV_BUTTON_GPIO_PIN = 27
+TV_LED_GPIO_PIN = 17
+HDMI_1_BUTTON_GPIO_PIN = 9
+HDMI_1_LED_GPIO_PIN = 11
+
 class Loop:
     def __init__(self):
-        self.tv_button = Button(17, bounce_time=0.01)
-        self.tv_led = LED(27)
+        self.tv_button = Button(TV_BUTTON_GPIO_PIN, bounce_time=0.01)
+        self.tv_led = LED(TV_LED_GPIO_PIN)
         self.when_tv_button_clicked = None
 
-        self.hdmi_1_button = Button(10, bounce_time=0.01)
-        self.hdmi_1_led = LED(9)
+        self.hdmi_1_button = Button(HDMI_1_BUTTON_GPIO_PIN, bounce_time=0.01)
+        self.hdmi_1_led = LED(HDMI_1_LED_GPIO_PIN)
         self.when_hdmi_1_button_clicked = None
 
         self.ir = evdev.InputDevice(INPUT_DEVICE_PATH)
@@ -51,6 +59,11 @@ class Loop:
         self.hdmi_1_cmd = json_store.get_field(field="HDMI_1_CMD", default=None)
 
         self.livestream_process = None
+
+        log.write(
+            f"{ORIGIN}.__init__", log.ACTION, 
+            f"Init new main loop", log.COMPLETE
+        )
 
     def run(self):
         self.tv_button.when_pressed = self.tv_button_down
@@ -67,10 +80,20 @@ class Loop:
                     print(value)
 
                     if value == self.tv_cmd:
+                        log.write(
+                            f"{ORIGIN}.run", log.ACTION, 
+                            f"Got TV cmd: {self.tv_cmd}", log.COMPLETE
+                        )
+
                         self.blink(1, self.tv_led)
                         self.to_tv()
 
                     elif value == self.hdmi_1_cmd:
+                        log.write(
+                            f"{ORIGIN}.run", log.ACTION, 
+                            f"Got HDMI 1 cmd: {self.hdmi_1_cmd}", log.COMPLETE
+                        )
+
                         self.blink(1, self.hdmi_1_led)
                         self.to_hdmi_1()
 
@@ -104,6 +127,11 @@ class Loop:
                     self.blink(1, self.tv_led, wait=0.25)
 
                     if self.when_last_ir_instruction_received >= start_time:
+                        log.write(
+                            f"{ORIGIN}.tv_button_up", log.UPDATE, 
+                            f"New TV cmd, old: {self.tv_cmd}, new: {self.last_ir_instruction_received}", log.COMPLETE
+                        )
+
                         self.tv_cmd = self.last_ir_instruction_received
                         json_store.update_field(field="TV_CMD", value=self.tv_cmd)
                         break
@@ -127,6 +155,11 @@ class Loop:
                     self.blink(1, self.hdmi_1_led)
 
                     if self.when_last_ir_instruction_received >= start_time:
+                        log.write(
+                            f"{ORIGIN}.hdmi_1_button_up", log.UPDATE, 
+                            f"New HDMI 1 cmd, old: {self.hdmi_1_cmd}, new: {self.last_ir_instruction_received}", log.COMPLETE
+                        )
+
                         self.hdmi_1_cmd = self.last_ir_instruction_received
                         json_store.update_field(field="HDMI_1_CMD", value=self.hdmi_1_cmd)
                         break
@@ -139,15 +172,18 @@ class Loop:
             self.when_hdmi_1_button_clicked = None     
 
     def to_tv(self):
-        #hdmicec.to_tv()
+        pass        
+        hdmi_cec.to_tv()
         if self.livestream_process:
             self.livestream_process.send_signal(signal.SIGINT)
             self.livestream_process.wait(timeout=5)
+            self.livestream_process = None
 
     def to_hdmi_1(self):
-        #hdmicec.to_hdmi_1()
+        pass
+        hdmi_cec.to_device()
         self.livestream_process = subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"],
+            [sys.executable, "-m", "uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8000"],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE
         )

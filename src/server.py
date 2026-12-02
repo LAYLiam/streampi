@@ -50,11 +50,6 @@ async def livestream_id():
     handle = json_store.get_field(field="YT_CHANNEL_HANDLE", default="@hertfordst")
     livestream_ids = channel.get_current_streams(handle=handle, as_ids=True)
 
-    log.write(
-        f"{ORIGIN}.livestream_id", log.VISIT, 
-        f"HTMX swap in iframe for {handle} with ids: {livestream_ids}.", log.COMPLETE
-    )
-
     if livestream_ids:
         return f"""
         <iframe 
