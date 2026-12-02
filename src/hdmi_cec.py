@@ -1,5 +1,5 @@
 import subprocess
-import src.log as log
+import log
 
 ORIGIN = "hdmi-cec"
 

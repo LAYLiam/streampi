@@ -3,6 +3,7 @@ import time
 import evdev
 import subprocess
 import sys
+import signal
 
 import hdmi_cec
 import json_store
@@ -48,6 +49,8 @@ class Loop:
 
         self.tv_cmd = json_store.get_field(field="TV_CMD", default=None)
         self.hdmi_1_cmd = json_store.get_field(field="HDMI_1_CMD", default=None)
+
+        self.livestream_process = None
 
     def run(self):
         self.tv_button.when_pressed = self.tv_button_down
@@ -137,11 +140,17 @@ class Loop:
 
     def to_tv(self):
         #hdmicec.to_tv()
-        pass
+        if self.livestream_process:
+            self.livestream_process.send_signal(signal.SIGINT)
+            self.livestream_process.wait(timeout=5)
 
     def to_hdmi_1(self):
         #hdmicec.to_hdmi_1()
-        pass
+        self.livestream_process = subprocess.Popen(
+            [sys.executable, "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE
+        )
 
 if __name__ == "__main__":
     loop = Loop()
